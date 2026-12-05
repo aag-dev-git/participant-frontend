@@ -1,0 +1,75 @@
+# Participant Frontend
+
+Participant facing app for the survey platform. It runs the screener flow that a respondent sees after landing from a vendor link.
+
+## Tech stack
+
+- React 19, TypeScript, Vite 6
+- Tailwind CSS 4
+- React Router 7
+- TanStack React Query 5
+- Axios
+
+## Getting started
+
+```bash
+npm install
+npm run dev
+```
+
+The dev server runs on http://localhost:5173 and uses `.env.dev`.
+
+## Scripts
+
+| Command                | What it does                       |
+| ---------------------- | ---------------------------------- |
+| `npm run dev`          | Start the dev server (mode `dev`)  |
+| `npm run build`        | Type check and build (mode `prod`) |
+| `npm run build:dev`    | Type check and build (mode `dev`)  |
+| `npm run preview`      | Preview the production build       |
+| `npm run lint`         | Run ESLint                         |
+| `npm run format`       | Format with Prettier               |
+| `npm run format:check` | Check formatting                   |
+
+## Environment variables
+
+Copy `.env.example` to `.env.dev` or `.env.prod` and fill the values.
+
+| Variable                      | Purpose                            |
+| ----------------------------- | ---------------------------------- |
+| `VITE_API_URL`                | Main backend API base URL          |
+| `VITE_PARTICIPANT_API_URL`    | Participant backend API base URL   |
+| `VITE_CLIENT_SURVEY_BASE_URL` | Base URL of the client survey page |
+
+## Routes
+
+| Path             | Screen                                         |
+| ---------------- | ---------------------------------------------- |
+| `/`              | Redirects to `/start`                          |
+| `/start/*`       | Screener flow (`ClientSurveyScreeners` module) |
+| `/result`        | Result screen                                  |
+| `/client-survey` | Client survey simulator, for testing           |
+
+## Project structure
+
+```
+src/
+├── module/ClientSurveyScreeners/   Screener flow (api, hooks, context, pages, services)
+├── components/
+│   ├── common/                     Card, Stepper, QuestionRenderer, PageMeta
+│   ├── form/                       Inputs
+│   ├── participant/                Result, Complete, Terminate, QuotaFull, SecurityFail
+│   └── ui/                         Button, Badge
+├── config/                         Axios clients and http helper
+├── constants/                      Survey constants
+├── context/                        Theme context
+├── hooks/                          Shared hooks
+├── icons/                          SVG icons
+├── pages/                          ClientSurveySimulator
+└── utils/                          Helpers
+```
+
+## Notes
+
+- There is no login in this app. All routes are public.
+- The screener flow is read from query params on `/start`.
