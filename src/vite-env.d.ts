@@ -1,8 +1,8 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
-  readonly VITE_API_URL: string;
-  readonly VITE_PARTICIPANT_API_URL: string;
+  readonly SURVEY_ADMIN_BACKEND_URL: string;
+  readonly PARTICIPANT_BACKEND_URL: string;
 }
 
 interface ImportMeta {

@@ -70,7 +70,7 @@ export const participantApi = {
   }) => {
     const { sessionId, status, surveyId, respondentId } = params;
     const baseUrl =
-      import.meta.env.VITE_PARTICIPANT_API_URL || 'https://participant.company.com/api';
+      import.meta.env.PARTICIPANT_BACKEND_URL || 'https://participant.company.com/api';
 
     let url = `${baseUrl}/callback/${status}?sessionId=${sessionId}`;
     if (surveyId) url += `&surveyId=${surveyId}`;

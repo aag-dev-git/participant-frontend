@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router';
 import Button from '../components/ui/button/Button';
 
-const API_BASE = import.meta.env.VITE_PARTICIPANT_API_URL || 'http://localhost:1177/api';
+const API_BASE = import.meta.env.PARTICIPANT_BACKEND_URL || 'http://localhost:1177/api';
 
 const ClientSurveySimulator = () => {
   const [searchParams] = useSearchParams();

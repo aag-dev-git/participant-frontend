@@ -35,11 +35,11 @@ The dev server runs on http://localhost:5173 and uses `.env.dev`.
 
 Copy `.env.example` to `.env.dev` or `.env.prod` and fill the values.
 
-| Variable                      | Purpose                            |
-| ----------------------------- | ---------------------------------- |
-| `VITE_API_URL`                | Main backend API base URL          |
-| `VITE_PARTICIPANT_API_URL`    | Participant backend API base URL   |
-| `VITE_CLIENT_SURVEY_BASE_URL` | Base URL of the client survey page |
+| Variable                    | Purpose                            |
+| --------------------------- | ---------------------------------- |
+| `SURVEY_ADMIN_BACKEND_URL`  | Main backend API base URL          |
+| `PARTICIPANT_BACKEND_URL`   | Participant backend API base URL   |
+| `SURVEY_ADMIN_FRONTEND_URL` | Base URL of the client survey page |
 
 ## Routes
 
