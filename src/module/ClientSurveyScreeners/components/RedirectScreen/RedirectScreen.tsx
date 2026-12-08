@@ -54,7 +54,7 @@ const RedirectScreen = () => {
 
   if (!redirectUrl) {
     const clientSurveyBaseUrl =
-      import.meta.env.VITE_CLIENT_SURVEY_BASE_URL || 'http://localhost:5173/client-survey';
+      import.meta.env.VITE_SURVEY_ADMIN_FRONTEND_URL || 'http://localhost:5173/client-survey';
     redirectUrl = clientSurveyBaseUrl;
     console.log(' Using client-survey fallback URL (no survey URL configured)');
   }
