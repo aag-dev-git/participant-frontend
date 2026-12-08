@@ -71,5 +71,5 @@ src/
 
 ## Notes
 
-- There is no login in this app. All routes are public.
+- There is no login in this app. All routes are public but need proper path vars.
 - The screener flow is read from query params on `/start`.
