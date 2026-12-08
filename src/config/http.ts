@@ -17,7 +17,7 @@ export const http = {
    * Sends a GET request and returns the response body.
    *
    * @template T Expected response body type.
-   * @param url API path relative to SURVEY_ADMIN_BACKEND_URL.
+   * @param url API path relative to VITE_SURVEY_ADMIN_BACKEND_URL.
    * @param config Optional Axios request config, such as query params or headers.
    * @param client API client to use ('client' or 'participant'). Defaults to 'client'.
    */
@@ -35,7 +35,7 @@ export const http = {
    *
    * @template T Expected response body type.
    * @template B Request body type.
-   * @param url API path relative to SURVEY_ADMIN_BACKEND_URL.
+   * @param url API path relative to VITE_SURVEY_ADMIN_BACKEND_URL.
    * @param body Payload sent in the request body.
    * @param config Optional Axios request config, such as query params or headers.
    * @param client API client to use ('client' or 'participant'). Defaults to 'client'.
@@ -56,7 +56,7 @@ export const http = {
    *
    * @template T Expected response body type.
    * @template B Request body type.
-   * @param url API path relative to SURVEY_ADMIN_BACKEND_URL.
+   * @param url API path relative to VITE_SURVEY_ADMIN_BACKEND_URL.
    * @param body Payload sent in the request body.
    * @param config Optional Axios request config, such as query params or headers.
    * @param client API client to use ('client' or 'participant'). Defaults to 'client'.
@@ -77,7 +77,7 @@ export const http = {
    *
    * @template T Expected response body type.
    * @template B Request body type.
-   * @param url API path relative to SURVEY_ADMIN_BACKEND_URL.
+   * @param url API path relative to VITE_SURVEY_ADMIN_BACKEND_URL.
    * @param body Partial payload sent in the request body.
    * @param config Optional Axios request config, such as query params or headers.
    * @param client API client to use ('client' or 'participant'). Defaults to 'client'.
@@ -97,7 +97,7 @@ export const http = {
    * Sends a DELETE request and returns the response body.
    *
    * @template T Expected response body type.
-   * @param url API path relative to SURVEY_ADMIN_BACKEND_URL.
+   * @param url API path relative to VITE_SURVEY_ADMIN_BACKEND_URL.
    * @param config Optional Axios request config, such as query params or headers.
    * @param client API client to use ('client' or 'participant'). Defaults to 'client'.
    */
@@ -113,4 +113,4 @@ export const http = {
 };
 
 export { apiClient, apiParticipant };
-export const API_BASE = import.meta.env.SURVEY_ADMIN_BACKEND_URL;
+export const API_BASE = import.meta.env.VITE_SURVEY_ADMIN_BACKEND_URL;
