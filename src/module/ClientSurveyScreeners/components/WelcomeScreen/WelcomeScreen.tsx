@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useRef, useState } from 'react';
 import Button from '../../../../components/ui/button/Button';
+import TurnstileWidget from '../../../../components/common/TurnstileWidget';
 import { ArrowRightIcon } from '../../../../icons';
 import { useStepper } from '../../context/useStepper';
 import { useGetSurveyInfoFromQueryParams } from '../../hooks/useGetSurveyInfoFromQueryParams';
@@ -9,6 +10,10 @@ import { participantApi } from '../../api/participant.api';
 
 const WelcomeScreen = () => {
   const { onComponentChange, setSessionInfo, sessionInfo, setTerminationData } = useStepper();
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const [creationError, setCreationError] = useState('');
+  const creatingRef = useRef(false);
   const {
     surveyId,
     vendorId,
@@ -20,8 +25,7 @@ const WelcomeScreen = () => {
     entryUrl,
     isValid,
   } = useGetSurveyInfoFromQueryParams();
-  const hasTrackedRef = useRef(false);
-  const { trackInitialLandingOnce } = useTrackInitialLanding({
+  const { isPending: isCreatingSession, createParticipantTransaction } = useTrackInitialLanding({
     onSuccess: async (response) => {
       if (response?.participantUuid && response?.sessionId) {
         setSessionInfo({
@@ -32,14 +36,14 @@ const WelcomeScreen = () => {
         });
       }
 
-      // Country mismatch → terminate at landing
+      setTurnstileToken('');
+      setTurnstileResetKey((current) => current + 1);
+
       if (response?.surveyStatus === 'TERMINATED' && response.sessionId) {
         const callbackStatus = TerminationService.getCallbackStatus('TERMINATED');
         let vendorRedirectUrl: string | undefined;
 
         try {
-          //  This call hits the backend, which resolves the vendor URL
-          //  AND persists it into participant_transactions.vendor_redirect_url
           const redirectResponse = await participantApi.getVendorRedirect({
             sessionId: response.sessionId,
             status: callbackStatus,
@@ -70,51 +74,42 @@ const WelcomeScreen = () => {
     },
   });
 
-  useEffect(() => {
-    if (hasTrackedRef.current) return;
-    if (sessionInfo?.participantUuid || sessionInfo?.sessionId) return;
-    if (!isValid || !surveyId || !vendorId || !variable2 || !variable2Value) return;
+  const handleStart = async () => {
+    if (sessionInfo?.sessionId) {
+      onComponentChange('screener');
+      return;
+    }
 
-    hasTrackedRef.current = true;
+    if (!turnstileToken || creatingRef.current) return;
 
-    console.log(' Tracking initial landing (flat payload):', {
-      surveyId,
-      vendorId,
-      studyVariableName,
-      variable2Name: variable2,
-      variable3Name: variable3,
-      variable1Value: surveyId,
-      variable2Value,
-      variable3Value,
-      entryUrl,
-    });
+    creatingRef.current = true;
+    setCreationError('');
 
-    trackInitialLandingOnce({
-      surveyId,
-      vendorId,
-      studyVariableName,
-      variable2Name: variable2,
-      variable3Name: variable3,
-      variable1Value: surveyId,
-      variable2Value,
-      variable3Value,
-      entryUrl,
-      uid: variable2Value,
-    });
-  }, [
-    sessionInfo?.participantUuid,
-    sessionInfo?.sessionId,
-    surveyId,
-    vendorId,
-    studyVariableName,
-    variable2,
-    variable2Value,
-    variable3,
-    variable3Value,
-    entryUrl,
-    isValid,
-    trackInitialLandingOnce,
-  ]);
+    try {
+      await createParticipantTransaction({
+        surveyId,
+        vendorId,
+        studyVariableName,
+        variable2Name: variable2,
+        variable3Name: variable3,
+        variable1Value: surveyId,
+        variable2Value,
+        variable3Value,
+        entryUrl,
+        uid: variable2Value,
+        turnstileToken,
+      });
+    } catch (error) {
+      console.error('Failed to create participant session', error);
+      setTurnstileToken('');
+      setTurnstileResetKey((current) => current + 1);
+      setCreationError(
+        'We could not start the survey. Please complete the security check and try again.',
+      );
+    } finally {
+      creatingRef.current = false;
+    }
+  };
 
   if (!isValid || !surveyId || !vendorId) {
     return (
@@ -142,7 +137,9 @@ const WelcomeScreen = () => {
     );
   }
 
-  const buttonDisabled = !sessionInfo?.participantUuid || !sessionInfo?.sessionId;
+  const hasSession = Boolean(sessionInfo?.participantUuid && sessionInfo?.sessionId);
+  const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY ?? '';
+  const buttonDisabled = isCreatingSession || (!hasSession && !turnstileToken);
 
   return (
     <div>
@@ -151,18 +148,41 @@ const WelcomeScreen = () => {
         <h1 className="font-semibold text-gray-800 dark:text-white text-2xl text-center sm:text-3xl">
           Welcome to the Brand Perception Survey
         </h1>
+        {!hasSession && (
+          <TurnstileWidget
+            siteKey={siteKey}
+            resetKey={turnstileResetKey}
+            onToken={(token) => {
+              setTurnstileToken(token);
+              setCreationError('');
+            }}
+            onTokenInvalid={() => setTurnstileToken('')}
+          />
+        )}
+        {creationError && (
+          <p className="text-sm text-red-600 dark:text-red-400" role="alert">
+            {creationError}
+          </p>
+        )}
         <Button
           variant="cta"
           size="lg"
           className="!rounded-2xl"
-          onClick={() => onComponentChange('screener')}
+          onClick={() => void handleStart()}
           disabled={buttonDisabled}
+          loading={isCreatingSession}
         >
-          Start Survey
+          {isCreatingSession
+            ? 'Creating session...'
+            : hasSession
+              ? 'Start Survey'
+              : 'Verify and Start'}
           <ArrowRightIcon className="text-xl" />
         </Button>
-        {buttonDisabled && (
-          <p className="text-xs text-gray-500 dark:text-gray-400">Loading session...</p>
+        {!hasSession && !turnstileToken && (
+          <p className="text-xs text-gray-500 dark:text-gray-400">
+            Complete the security check before starting.
+          </p>
         )}
       </div>
       <div className="flex gap-1 absolute bottom-6 right-6 text-sm">
