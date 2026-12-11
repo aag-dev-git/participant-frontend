@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Button from '../../../../components/ui/button/Button';
 import TurnstileWidget from '../../../../components/common/TurnstileWidget';
 import { ArrowRightIcon } from '../../../../icons';
@@ -8,12 +9,21 @@ import useTrackInitialLanding from '../../hooks/useTrackInitialLanding';
 import { TerminationService } from '../../services/terminationService';
 import { participantApi } from '../../api/participant.api';
 
+const CAPTCHA_SETTINGS_QUERY_KEY = ['participant', 'captcha-settings'];
+
 const WelcomeScreen = () => {
   const { onComponentChange, setSessionInfo, sessionInfo, setTerminationData } = useStepper();
   const [turnstileToken, setTurnstileToken] = useState('');
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const [creationError, setCreationError] = useState('');
+  const [isPreparingSession, setIsPreparingSession] = useState(false);
   const creatingRef = useRef(false);
+  const queryClient = useQueryClient();
+  const { data: captchaSettings, isLoading: isLoadingCaptchaSettings } = useQuery({
+    queryKey: CAPTCHA_SETTINGS_QUERY_KEY,
+    queryFn: participantApi.getCaptchaSettings,
+  });
+  const captchaEnabled = captchaSettings?.isCaptchaEnabled ?? true;
   const {
     surveyId,
     vendorId,
@@ -80,12 +90,21 @@ const WelcomeScreen = () => {
       return;
     }
 
-    if (!turnstileToken || creatingRef.current) return;
+    if (creatingRef.current) return;
 
     creatingRef.current = true;
+    setIsPreparingSession(true);
     setCreationError('');
 
     try {
+      const currentSettings = await queryClient.fetchQuery({
+        queryKey: CAPTCHA_SETTINGS_QUERY_KEY,
+        queryFn: participantApi.getCaptchaSettings,
+        staleTime: 0,
+      });
+
+      if (currentSettings.isCaptchaEnabled && !turnstileToken) return;
+
       await createParticipantTransaction({
         surveyId,
         vendorId,
@@ -97,7 +116,7 @@ const WelcomeScreen = () => {
         variable3Value,
         entryUrl,
         uid: variable2Value,
-        turnstileToken,
+        turnstileToken: currentSettings.isCaptchaEnabled ? turnstileToken : undefined,
       });
     } catch (error) {
       console.error('Failed to create participant session', error);
@@ -108,6 +127,7 @@ const WelcomeScreen = () => {
       );
     } finally {
       creatingRef.current = false;
+      setIsPreparingSession(false);
     }
   };
 
@@ -139,7 +159,11 @@ const WelcomeScreen = () => {
 
   const hasSession = Boolean(sessionInfo?.participantUuid && sessionInfo?.sessionId);
   const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY ?? '';
-  const buttonDisabled = isCreatingSession || (!hasSession && !turnstileToken);
+  const buttonDisabled =
+    isCreatingSession ||
+    isPreparingSession ||
+    isLoadingCaptchaSettings ||
+    (!hasSession && captchaEnabled && !turnstileToken);
 
   return (
     <div>
@@ -148,7 +172,7 @@ const WelcomeScreen = () => {
         <h1 className="font-semibold text-gray-800 dark:text-white text-2xl text-center sm:text-3xl">
           Welcome to the Brand Perception Survey
         </h1>
-        {!hasSession && (
+        {!hasSession && captchaEnabled && (
           <TurnstileWidget
             siteKey={siteKey}
             resetKey={turnstileResetKey}
@@ -170,19 +194,26 @@ const WelcomeScreen = () => {
           className="!rounded-2xl"
           onClick={() => void handleStart()}
           disabled={buttonDisabled}
-          loading={isCreatingSession}
+          loading={isCreatingSession || isPreparingSession}
         >
-          {isCreatingSession
-            ? 'Creating session...'
-            : hasSession
-              ? 'Start Survey'
-              : 'Verify and Start'}
+          {isPreparingSession
+            ? 'Checking security...'
+            : isCreatingSession
+              ? 'Creating session...'
+              : hasSession
+                ? 'Start Survey'
+                : captchaEnabled
+                  ? 'Verify and Start'
+                  : 'Start Survey'}
           <ArrowRightIcon className="text-xl" />
         </Button>
-        {!hasSession && !turnstileToken && (
+        {!hasSession && captchaEnabled && !turnstileToken && (
           <p className="text-xs text-gray-500 dark:text-gray-400">
             Complete the security check before starting.
           </p>
+        )}
+        {isLoadingCaptchaSettings && (
+          <p className="text-xs text-gray-500 dark:text-gray-400">Loading security settings...</p>
         )}
       </div>
       <div className="flex gap-1 absolute bottom-6 right-6 text-sm">

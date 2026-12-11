@@ -42,7 +42,7 @@ Copy `.env.example` to `.env.dev` or `.env.prod` and fill the values.
 | `SURVEY_ADMIN_FRONTEND_URL` | Base URL of the client survey page                         |
 | `VITE_TURNSTILE_SITE_KEY`   | Public Cloudflare Turnstile site key for participant entry |
 
-Set `VITE_TURNSTILE_SITE_KEY` in each frontend deployment environment; if it is missing, participant creation remains blocked. The welcome screen requires participants to complete Turnstile before it creates a participant transaction. The widget submits its single-use token as `turnstileToken` with action `participant_transaction_create`; the participant API independently verifies it using its server-only `TURNSTILE_SECRET_KEY` and the configured `TURNSTILE_EXPECTED_HOSTNAME`. Never configure the secret key in this frontend.
+Set `VITE_TURNSTILE_SITE_KEY` in each frontend deployment environment; if it is missing while CAPTCHA is enabled, participant creation remains blocked. The welcome screen reads the backend's `GET /api/participant/captcha-settings` setting and only requires Turnstile when `isCaptchaEnabled` is true. When enabled, the widget submits its single-use token as `turnstileToken` with action `participant_transaction_create`; the participant API independently verifies it using its server-only `TURNSTILE_SECRET_KEY` and the configured `TURNSTILE_EXPECTED_HOSTNAME`. Never configure the secret key in this frontend.
 
 ## Routes
 
