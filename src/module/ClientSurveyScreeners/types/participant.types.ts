@@ -1,7 +1,7 @@
 export interface CreateParticipantTransactionRequest {
   surveyId: string;
   vendorId: string;
-  turnstileToken: string;
+  turnstileToken?: string;
 
   /**
    * Variable NAMES — the keys used by the vendor in the entry URL.

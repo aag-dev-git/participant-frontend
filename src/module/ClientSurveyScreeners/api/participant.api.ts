@@ -22,7 +22,16 @@ export interface VendorRedirectResponse {
   vendorUrl: string;
 }
 
+export interface CaptchaSettings {
+  isCaptchaEnabled: boolean;
+}
+
 export const participantApi = {
+  getCaptchaSettings: () =>
+    http
+      .get<ApiResponse<CaptchaSettings>>('/participant/captcha-settings', {}, 'participant')
+      .then(extractData<CaptchaSettings>),
+
   getSession: (sessionId: string) =>
     http
       .get<ApiResponse<SessionInfo>>(`/participant/session/${sessionId}`, {}, 'participant')
