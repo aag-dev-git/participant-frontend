@@ -8,6 +8,7 @@ import { useGetSurveyInfoFromQueryParams } from '../../hooks/useGetSurveyInfoFro
 import useTrackInitialLanding from '../../hooks/useTrackInitialLanding';
 import { TerminationService } from '../../services/terminationService';
 import { participantApi } from '../../api/participant.api';
+import { surveyApi } from '../../api/survey.api';
 
 const CAPTCHA_SETTINGS_QUERY_KEY = ['participant', 'captcha-settings'];
 
@@ -104,6 +105,12 @@ const WelcomeScreen = () => {
       });
 
       if (currentSettings.isCaptchaEnabled && !turnstileToken) return;
+
+      // The survey <-> vendor row must exist before the transaction reads its vendor CPI,
+      // so register first. A failure here never blocks the participant.
+      await surveyApi
+        .registerVendorEntry(surveyId, vendorId, entryUrl)
+        .catch((error) => console.warn('Vendor entry registration failed:', error));
 
       await createParticipantTransaction({
         surveyId,
