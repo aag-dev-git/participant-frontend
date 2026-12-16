@@ -18,6 +18,11 @@ export interface FinishScreeningResponse {
   redirectUrl: string;
 }
 
+export interface RegisterVendorEntryResponse {
+  /** false when the survey <-> vendor row already existed. */
+  created: boolean;
+}
+
 export interface UpdateStatusResponse {
   success: boolean;
   data: {
@@ -28,6 +33,18 @@ export interface UpdateStatusResponse {
 }
 
 export const surveyApi = {
+  /**
+   * Records the survey <-> vendor row on the admin backend when an entry URL is opened.
+   * `entryUrl` is the full URL the participant opened.
+   */
+  registerVendorEntry: (surveyId: string, vendorId: string, entryUrl: string) =>
+    http
+      .post<ApiResponse<RegisterVendorEntryResponse>, { entryUrl: string }>(
+        `/survey/${surveyId}/vendors/${vendorId}/entry`,
+        { entryUrl },
+      )
+      .then(extractData<RegisterVendorEntryResponse>),
+
   getQuestionsBySurvey: (surveyId: string) =>
     http.get<ApiResponse<ScreenerQuestionsResponse[]>>(`/survey/${surveyId}/questions`),
 
