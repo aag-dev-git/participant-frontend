@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Button from '../../../../components/ui/button/Button';
 import TurnstileWidget from '../../../../components/common/TurnstileWidget';
 import { ArrowRightIcon } from '../../../../icons';
@@ -10,8 +9,6 @@ import { TerminationService } from '../../services/terminationService';
 import { participantApi } from '../../api/participant.api';
 import { surveyApi } from '../../api/survey.api';
 
-const CAPTCHA_SETTINGS_QUERY_KEY = ['participant', 'captcha-settings'];
-
 const WelcomeScreen = () => {
   const { onComponentChange, setSessionInfo, sessionInfo, setTerminationData } = useStepper();
   const [turnstileToken, setTurnstileToken] = useState('');
@@ -19,12 +16,8 @@ const WelcomeScreen = () => {
   const [creationError, setCreationError] = useState('');
   const [isPreparingSession, setIsPreparingSession] = useState(false);
   const creatingRef = useRef(false);
-  const queryClient = useQueryClient();
-  const { data: captchaSettings, isLoading: isLoadingCaptchaSettings } = useQuery({
-    queryKey: CAPTCHA_SETTINGS_QUERY_KEY,
-    queryFn: participantApi.getCaptchaSettings,
-  });
-  const captchaEnabled = captchaSettings?.isCaptchaEnabled ?? true;
+  const captchaEnabled =
+    (import.meta.env.VITE_TURNSTILE_ENABLED ?? 'true').trim().toLowerCase() !== 'false';
   const {
     surveyId,
     vendorId,
@@ -98,13 +91,7 @@ const WelcomeScreen = () => {
     setCreationError('');
 
     try {
-      const currentSettings = await queryClient.fetchQuery({
-        queryKey: CAPTCHA_SETTINGS_QUERY_KEY,
-        queryFn: participantApi.getCaptchaSettings,
-        staleTime: 0,
-      });
-
-      if (currentSettings.isCaptchaEnabled && !turnstileToken) return;
+      if (captchaEnabled && !turnstileToken) return;
 
       // The survey <-> vendor row must exist before the transaction reads its vendor CPI,
       // so register first. A failure here never blocks the participant.
@@ -123,7 +110,7 @@ const WelcomeScreen = () => {
         variable3Value,
         entryUrl,
         uid: variable2Value,
-        turnstileToken: currentSettings.isCaptchaEnabled ? turnstileToken : undefined,
+        turnstileToken: captchaEnabled ? turnstileToken : undefined,
       });
     } catch (error) {
       console.error('Failed to create participant session', error);
@@ -167,10 +154,7 @@ const WelcomeScreen = () => {
   const hasSession = Boolean(sessionInfo?.participantUuid && sessionInfo?.sessionId);
   const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY ?? '';
   const buttonDisabled =
-    isCreatingSession ||
-    isPreparingSession ||
-    isLoadingCaptchaSettings ||
-    (!hasSession && captchaEnabled && !turnstileToken);
+    isCreatingSession || isPreparingSession || (!hasSession && captchaEnabled && !turnstileToken);
 
   return (
     <div>
@@ -218,9 +202,6 @@ const WelcomeScreen = () => {
           <p className="text-xs text-gray-500 dark:text-gray-400">
             Complete the security check before starting.
           </p>
-        )}
-        {isLoadingCaptchaSettings && (
-          <p className="text-xs text-gray-500 dark:text-gray-400">Loading security settings...</p>
         )}
       </div>
       <div className="flex gap-1 absolute bottom-6 right-6 text-sm">
